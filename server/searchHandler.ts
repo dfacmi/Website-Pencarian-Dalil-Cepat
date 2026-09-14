@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { VERIFIED_DALIL_DATABASE } from '../src/data/verifiedDalil';
 import { DalilItem, FilterType, SearchResponse } from '../src/types/dalil';
+import { deduplicateDalilItems } from '../src/utils/dalilUtils';
 
 // Initialize Gemini lazily so missing key won't crash the server
 let genAIInstance: GoogleGenAI | null = null;
@@ -248,16 +249,19 @@ Tugas Anda:
           combinedResults = combinedResults.filter(r => r.sourceType === 'hadits');
         }
 
+        // Deduplicate combined results
+        const finalResults = deduplicateDalilItems(combinedResults);
+
         const unverifiedWarning =
-          combinedResults.length === 0
+          finalResults.length === 0
             ? 'Sumber dalil tidak dapat diverifikasi, sehingga tidak ditampilkan.'
             : parsed.unverifiedWarning || null;
 
         return {
           query: trimmedQuery,
           filter,
-          totalFound: combinedResults.length,
-          results: combinedResults,
+          totalFound: finalResults.length,
+          results: finalResults,
           unverifiedWarning,
           intentSummary: parsed.intentSummary || `Pencarian dalil untuk topik: "${trimmedQuery}"`,
           suggestedKeywords: Array.isArray(parsed.suggestedKeywords)
@@ -271,18 +275,19 @@ Tugas Anda:
   }
 
   // Fallback to local verified repository
+  const uniqueLocalResults = deduplicateDalilItems(localResults);
   const unverifiedWarning =
-    localResults.length === 0
+    uniqueLocalResults.length === 0
       ? 'Sumber dalil tidak dapat diverifikasi, sehingga tidak ditampilkan.'
       : null;
 
   return {
     query: trimmedQuery,
     filter,
-    totalFound: localResults.length,
-    results: localResults,
+    totalFound: uniqueLocalResults.length,
+    results: uniqueLocalResults,
     unverifiedWarning,
-    intentSummary: localResults.length > 0
+    intentSummary: uniqueLocalResults.length > 0
       ? `Menampilkan dalil terverifikasi dari pustaka rujukan untuk topik "${trimmedQuery}".`
       : `Tidak ditemukan dalil yang dapat diverifikasi secara pasti untuk kata kunci "${trimmedQuery}".`,
     suggestedKeywords: ['Zakat', 'Sabar', 'Shalat', 'Menuntut Ilmu', 'Birrul Walidain', 'Kejujuran', 'Syukur'],

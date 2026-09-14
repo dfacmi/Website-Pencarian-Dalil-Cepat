@@ -2,6 +2,7 @@ import React from 'react';
 import { DalilItem } from '../types/dalil';
 import { Bookmark, Trash2, ArrowLeft, Copy, Check } from 'lucide-react';
 import { DalilCard } from './DalilCard';
+import { deduplicateDalilItems } from '../utils/dalilUtils';
 
 interface BookmarksViewProps {
   bookmarks: DalilItem[];
@@ -22,9 +23,11 @@ export const BookmarksView: React.FC<BookmarksViewProps> = ({
 }) => {
   const [copiedAll, setCopiedAll] = React.useState(false);
 
+  const uniqueBookmarks = React.useMemo(() => deduplicateDalilItems(bookmarks), [bookmarks]);
+
   const handleCopyAll = async () => {
-    if (bookmarks.length === 0) return;
-    const text = bookmarks
+    if (uniqueBookmarks.length === 0) return;
+    const text = uniqueBookmarks
       .map(
         (b, i) =>
           `[${i + 1}] ${b.title} (${b.reference})\n${b.arabicText}\n\nArtinya:\n"${b.translationId}"\n\nPenjelasan:\n${b.relevanceExplanation}\n\nRujukan: ${b.sourceUrl}\n`
@@ -97,7 +100,7 @@ export const BookmarksView: React.FC<BookmarksViewProps> = ({
       </div>
 
       {/* Bookmarks List */}
-      {bookmarks.length === 0 ? (
+      {uniqueBookmarks.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
           <Bookmark className="w-10 h-10 text-slate-300 mx-auto" />
           <h3 className="text-sm font-bold text-slate-700">Belum Ada Dalil yang Disimpan</h3>
@@ -115,9 +118,9 @@ export const BookmarksView: React.FC<BookmarksViewProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
-          {bookmarks.map((dalil) => (
+          {uniqueBookmarks.map((dalil, index) => (
             <DalilCard
-              key={dalil.id}
+              key={`bookmark-${dalil.id || index}`}
               dalil={dalil}
               arabicFontSize={arabicFontSize}
               isBookmarked={true}

@@ -2,5 +2,7 @@
   "name": "Pencarian Dalil Cepat",
   "description": "Pencarian Dalil Cepat - Portal rujukan Al-Qur'an dan Hadis terverifikasi oleh Pondok Darul Fithrah Tahfidz & IT.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

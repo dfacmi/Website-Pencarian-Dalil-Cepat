@@ -10,6 +10,7 @@ import { EthicsModal } from './components/EthicsModal';
 import { BookmarksView } from './components/BookmarksView';
 import { DalilItem, FilterType, SearchResponse } from './types/dalil';
 import { VERIFIED_DALIL_DATABASE } from './data/verifiedDalil';
+import { deduplicateDalilItems } from './utils/dalilUtils';
 import { Sparkles, AlertCircle, RefreshCw, CheckCircle2 } from 'lucide-react';
 
 const STORAGE_KEY_BOOKMARKS = 'pencarian_dalil_bookmarks_v1';
@@ -32,7 +33,8 @@ export default function App() {
   const [savedDalilList, setSavedDalilList] = useState<DalilItem[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_BOOKMARKS);
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return deduplicateDalilItems(Array.isArray(parsed) ? parsed : []);
     } catch {
       return [];
     }
@@ -91,7 +93,7 @@ export default function App() {
           VERIFIED_DALIL_DATABASE.find((item) => item.id === id);
         if (target) {
           showToast(`Dalil berhasil disimpan ke koleksi`);
-          return [...prev, target];
+          return deduplicateDalilItems([...prev, target]);
         }
         return prev;
       }
@@ -137,7 +139,8 @@ export default function App() {
 
       const data: SearchResponse = await response.json();
 
-      setSearchResults(data.results || []);
+      const uniqueResults = deduplicateDalilItems(data.results || []);
+      setSearchResults(uniqueResults);
       setIntentSummary(data.intentSummary || null);
       setUnverifiedWarning(data.unverifiedWarning || null);
       if (data.suggestedKeywords && data.suggestedKeywords.length > 0) {
@@ -180,8 +183,9 @@ export default function App() {
         );
       });
 
-      if (localMatches.length > 0) {
-        setSearchResults(localMatches);
+      const uniqueLocalMatches = deduplicateDalilItems(localMatches);
+      if (uniqueLocalMatches.length > 0) {
+        setSearchResults(uniqueLocalMatches);
         setIntentSummary(
           `Menampilkan rujukan dalil terverifikasi langsung dari pangkalan data Pondok Darul Fithrah untuk "${term}".`
         );
@@ -207,8 +211,11 @@ export default function App() {
 
   // Filtered results based on activeFilter tab
   const filteredResults = useMemo(() => {
-    if (activeFilter === 'all') return searchResults;
-    return searchResults.filter((item) => item.sourceType === activeFilter);
+    const list =
+      activeFilter === 'all'
+        ? searchResults
+        : searchResults.filter((item) => item.sourceType === activeFilter);
+    return deduplicateDalilItems(list);
   }, [searchResults, activeFilter]);
 
   // Counts for tabs
@@ -332,9 +339,9 @@ export default function App() {
                     {/* Results List */}
                     {filteredResults.length > 0 ? (
                       <div className="space-y-5">
-                        {filteredResults.map((dalil) => (
+                        {filteredResults.map((dalil, index) => (
                           <DalilCard
-                            key={dalil.id}
+                            key={`dalil-${dalil.id || index}`}
                             dalil={dalil}
                             arabicFontSize={arabicFontSize}
                             isBookmarked={savedDalilList.some((s) => s.id === dalil.id)}
