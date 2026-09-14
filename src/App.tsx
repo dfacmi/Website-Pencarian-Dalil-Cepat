@@ -145,21 +145,46 @@ export default function App() {
       }
       setHasSearched(true);
     } catch (err: any) {
-      console.error('Search request error:', err);
-      // If network fails, do local client search as instant graceful fallback
-      const normalized = term.toLowerCase();
+      console.warn('Network/API search fallback to local verified database:', err);
+      const normalized = term.toLowerCase().trim();
+      const tokens = normalized.split(/\s+/).filter((t) => t.length > 1);
+
       const localMatches = VERIFIED_DALIL_DATABASE.filter((item) => {
-        return (
-          item.title.toLowerCase().includes(normalized) ||
-          item.reference.toLowerCase().includes(normalized) ||
-          item.topicTags.some((t) => t.toLowerCase().includes(normalized)) ||
-          item.translationId.toLowerCase().includes(normalized)
+        if (activeFilter === 'quran' && item.sourceType !== 'quran') return false;
+        if (activeFilter === 'hadits' && item.sourceType !== 'hadits') return false;
+
+        const titleLower = item.title.toLowerCase();
+        const refLower = item.reference.toLowerCase();
+        const transLower = item.translationId.toLowerCase();
+        const relLower = item.relevanceExplanation.toLowerCase();
+        const tagsLower = item.topicTags.map((t) => t.toLowerCase());
+
+        // Full match
+        if (
+          titleLower.includes(normalized) ||
+          refLower.includes(normalized) ||
+          tagsLower.some((t) => t.includes(normalized)) ||
+          transLower.includes(normalized) ||
+          relLower.includes(normalized)
+        ) {
+          return true;
+        }
+
+        // Token match
+        return tokens.some(
+          (tok) =>
+            titleLower.includes(tok) ||
+            refLower.includes(tok) ||
+            tagsLower.some((t) => t.includes(tok)) ||
+            transLower.includes(tok)
         );
       });
 
       if (localMatches.length > 0) {
         setSearchResults(localMatches);
-        setIntentSummary(`Menampilkan dalil terverifikasi dari pustaka rujukan lokal untuk "${term}".`);
+        setIntentSummary(
+          `Menampilkan rujukan dalil terverifikasi langsung dari pangkalan data Pondok Darul Fithrah untuk "${term}".`
+        );
         setUnverifiedWarning(null);
       } else {
         setSearchResults([]);
